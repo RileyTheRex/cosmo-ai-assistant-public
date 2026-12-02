@@ -34,6 +34,7 @@ namespace OliverAssistant
         private readonly ToolStripMenuItem _notificationsItem;
         private readonly ToolStripMenuItem _gamingModeItem;
         private readonly ToolStripMenuItem _remindHotkeyItem;
+        private readonly ToolStripMenuItem _dictationSoundItem;
         private SpeechRecognitionEngine _recognizer;
         private WhisperEngine _whisperEngine;
         private Config _config;
@@ -44,6 +45,7 @@ namespace OliverAssistant
         private bool _commandsEnabled;
         private bool _gamingModeEnabled;
         private bool _remindHotkeyEnabled;
+        private bool _dictationSoundEnabled;
         private PushToTalkHotkey _pushToTalk;
         private WaveInRecorder _pttRecorder;
         private readonly object _pttLock = new object();
@@ -66,17 +68,20 @@ namespace OliverAssistant
             _commandsEnabled = settings.CommandsEnabled;
             _gamingModeEnabled = settings.GamingModeEnabled;
             _remindHotkeyEnabled = !settings.RemindHotkeyDisabled;
+            _dictationSoundEnabled = !settings.DictationSoundDisabled;
 
             var menu = new ContextMenuStrip();
             _commandsItem = new ToolStripMenuItem("Enable voice commands (open apps, lock, search, etc.)", null, OnToggleCommands) { CheckOnClick = true, Checked = _commandsEnabled };
             _gamingModeItem = new ToolStripMenuItem("Gaming mode (also dictate with Tab)", null, OnToggleGamingMode) { CheckOnClick = true, Checked = _gamingModeEnabled };
             _remindHotkeyItem = new ToolStripMenuItem("Hold Insert to create a reminder", null, OnToggleRemindHotkey) { CheckOnClick = true, Checked = _remindHotkeyEnabled };
+            _dictationSoundItem = new ToolStripMenuItem("Play sound when dictating", null, OnToggleDictationSound) { CheckOnClick = true, Checked = _dictationSoundEnabled };
             _micItem = new ToolStripMenuItem("Mic: (detecting...)") { Enabled = false };
             _notificationsItem = new ToolStripMenuItem("Enable notifications", null, OnToggleNotifications) { CheckOnClick = true, Checked = _notificationsEnabled };
             _debugItem = new ToolStripMenuItem("Show debug notifications", null, OnToggleDebug) { CheckOnClick = true, Checked = _debugNotifications };
             menu.Items.Add(_commandsItem);
             menu.Items.Add(_gamingModeItem);
             menu.Items.Add(_remindHotkeyItem);
+            menu.Items.Add(_dictationSoundItem);
             menu.Items.Add(_micItem);
             menu.Items.Add("Change microphone (Windows Sound Settings)", null, OnChangeMicrophone);
             menu.Items.Add("Open commands.json", null, OnOpenConfig);
@@ -197,7 +202,7 @@ namespace OliverAssistant
         {
             try
             {
-                var settings = new Settings { NotificationsEnabled = _notificationsEnabled, DebugNotifications = _debugNotifications, CommandsEnabled = _commandsEnabled, GamingModeEnabled = _gamingModeEnabled, RemindHotkeyDisabled = !_remindHotkeyEnabled };
+                var settings = new Settings { NotificationsEnabled = _notificationsEnabled, DebugNotifications = _debugNotifications, CommandsEnabled = _commandsEnabled, GamingModeEnabled = _gamingModeEnabled, RemindHotkeyDisabled = !_remindHotkeyEnabled, DictationSoundDisabled = !_dictationSoundEnabled };
                 SerializeJson(_settingsPath, settings);
             }
             catch
@@ -437,7 +442,7 @@ namespace OliverAssistant
                 _pttRecorder = recorder;
                 _trayIcon.Text = "Cosmo - dictating...";
                 Log("PTT dictation started (~ held)");
-                System.Threading.Tasks.Task.Run(() => Tone.PlayClickAsync());
+                if (_dictationSoundEnabled) System.Threading.Tasks.Task.Run(() => Tone.PlayClickAsync());
             }
             catch (Exception ex)
             {
@@ -904,6 +909,13 @@ namespace OliverAssistant
             _remindHotkey.Enabled = _remindHotkeyEnabled;
             SaveSettings();
             Log(_remindHotkeyEnabled ? "Reminder hotkey enabled (hold Insert)." : "Reminder hotkey disabled.");
+        }
+
+        private void OnToggleDictationSound(object sender, EventArgs e)
+        {
+            _dictationSoundEnabled = _dictationSoundItem.Checked;
+            SaveSettings();
+            Log(_dictationSoundEnabled ? "Dictation start sound enabled." : "Dictation start sound disabled.");
         }
 
         private void OnOpenConfig(object sender, EventArgs e)

@@ -39,5 +39,8 @@ namespace OliverAssistant
         // defaults ON for existing settings.json files that predate this field - it's the
         // only way to create a reminder now, so it shouldn't silently default off.
         [DataMember(Name = "remindHotkeyDisabled")] public bool RemindHotkeyDisabled;
+        // Stored inverted (disabled, not enabled) so the dictation start-chime defaults ON
+        // for existing settings.json files that predate this field.
+        [DataMember(Name = "dictationSoundDisabled")] public bool DictationSoundDisabled;
     }
 }
